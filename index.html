@@ -90,11 +90,26 @@ background: transparent; color: #fff; border-radius: 4px;
 }
 #logoutBtn:hover { background: rgba(255,255,255,.15);}
 
+/* 悬浮考题窗：登录页与系统页都显示，可折叠 */
 .task-panel {
-background: #fffbe6; border-bottom: 1px solid #ffe58f;
-padding: 12px 20px; line-height: 1.75;
+position: fixed; right: 16px; z-index: 90;
+bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+width: 368px; max-width: calc(100vw - 32px);
+max-height: calc(100vh - 32px); overflow-y: auto;
+background: #fffbe6; border: 1px solid #ffe58f; border-radius: 8px;
+box-shadow: 0 10px 32px rgba(0,0,0,.22);
+padding: 12px 16px 14px; line-height: 1.75;
 }
-.task-panel .task-title { font-weight: 700; color: #ad6800; margin-bottom: 2px;}
+.task-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;}
+.task-panel .task-title { font-weight: 700; color: #ad6800;}
+.task-panel .countdown { background: #123a75; color: #fff; font-size: 13px; padding: 4px 10px;}
+.task-panel .countdown.urgent { background: #cf1322;}
+#taskToggle {
+margin-left: auto; height: 30px; padding: 0 12px; flex: none;
+border: 1px solid #e8c96a; border-radius: 4px; background: #fff; color: #ad6800; font-weight: 600;
+}
+#taskToggle:hover { background: #fff3cf;}
+.task-body { margin-top: 6px;}
 .task-panel code { font-family: Consolas, monospace; background: rgba(173,104,0,.08); padding: 0 4px; border-radius: 3px; word-break: break-all;}
 .task-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px;}
 #checkBtn {
@@ -200,7 +215,7 @@ max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 8px 24px rgba(0
 @media (max-width: 720px) {
 .topbar { padding: 0 12px; gap: 10px;}
 .topbar .sys-name { display: none;}
-.task-panel { padding: 12px 14px;}
+.task-panel { right: 10px; left: 10px; width: auto; max-width: none; padding: 10px 12px 12px;}
 .layout { flex-direction: column;}
 .sidebar {
 width: auto; display: flex; padding: 0; border-right: 0; border-bottom: 1px solid #e8e8e8;
@@ -252,17 +267,6 @@ width: auto; display: flex; padding: 0; border-right: 0; border-bottom: 1px soli
 <div class="countdown" id="countdown" title="考试剩余时间">剩余时间 2:00:00</div>
 <div class="account">当前帐号：UiBot</div>
 <button id="logoutBtn" type="button">退出</button>
-</div>
-
-<div class="task-panel">
-<div class="task-title">考试任务（限时 2 小时）</div>
-<div>任务一（50 分）：在订单页将起始时间设为 2021-01-15、截止时间设为 2021-01-31 查询，逐页抓取「商品编码」并去重；再到库存页勾选商品编码相同的行，导出 Excel 并保存为 <code>c:\exam_data\rpa\level2\模拟一商品库存表.xlsx</code>。</div>
-<div>任务二（50 分）：在客户页逐页勾选「所在行业」包含「教育」的客户，导出 CSV 并保存为 <code>c:\exam_data\rpa\level2\教育行业客户.csv</code>。</div>
-<div class="task-actions">
-<button id="checkBtn" type="button">交卷检查</button>
-<span class="score-result" id="scoreResult"></span>
-<span class="task-note">交卷检查只核对勾选是否正确；导出文件的文件名与保存路径请自行确认。</span>
-</div>
 </div>
 
 <div class="layout">
@@ -371,6 +375,24 @@ width: auto; display: flex; padding: 0; border-right: 0; border-bottom: 1px soli
 </div>
 </section>
 </main>
+</div>
+</div>
+
+<!-- 悬浮考题窗：登录前、登录后都显示 -->
+<div class="task-panel" id="taskPanel">
+<div class="task-head">
+<span class="task-title">考试任务（限时 2 小时）</span>
+<span class="countdown" id="countdownFloat" title="考试剩余时间">剩余时间 2:00:00</span>
+<button id="taskToggle" type="button" aria-expanded="true" aria-controls="taskBody">折叠</button>
+</div>
+<div class="task-body" id="taskBody">
+<div>任务一（50 分）：在订单页将起始时间设为 2021-01-15、截止时间设为 2021-01-31 查询，逐页抓取「商品编码」并去重；再到库存页勾选商品编码相同的行，导出 Excel 并保存为 <code>c:\exam_data\rpa\level2\模拟一商品库存表.xlsx</code>。</div>
+<div>任务二（50 分）：在客户页逐页勾选「所在行业」包含「教育」的客户，导出 CSV 并保存为 <code>c:\exam_data\rpa\level2\教育行业客户.csv</code>。</div>
+<div class="task-actions">
+<button id="checkBtn" type="button">交卷检查</button>
+<span class="score-result" id="scoreResult"></span>
+<span class="task-note">考试计时从打开本页起算，登录、退出都不重置。交卷检查只核对勾选是否正确；导出文件的文件名与保存路径请自行确认。</span>
+</div>
 </div>
 </div>
 
@@ -545,27 +567,45 @@ $("captchaInput").focus();
 drawCaptcha();
 
 /* ================= 登录 / 退出 / 倒计时 ================= */
+/* 考试计时从打开页面起算（登录前开始），登录、退出都不重置 */
 var countdownTimer = null;
 var EXAM_SEC = 2 * 60 * 60;
-var remainSec = EXAM_SEC;
+var examEndAt = Date.now() + EXAM_SEC * 1000;
+var timeUpNotified = false;
 function renderCountdown() {
+var remainSec = Math.max(0, Math.ceil((examEndAt - Date.now()) / 1000));
 var h = Math.floor(remainSec / 3600);
 var m = Math.floor((remainSec % 3600) / 60), s = remainSec % 60;
-var el = $("countdown");
-el.textContent = "剩余时间 " + h + ":" + pad(m) + ":" + pad(s);
+var text = "剩余时间 " + h + ":" + pad(m) + ":" + pad(s);
+["countdown", "countdownFloat"].forEach(function (id) {
+var el = $(id);
+if (!el) return;
+el.textContent = text;
 el.classList.toggle("urgent", remainSec <= 300);
+});
+if (remainSec === 0 && !timeUpNotified) {
+timeUpNotified = true;
+toast("考试时间到，请停止作答并交卷检查。");
+}
 }
 function startCountdown() {
-remainSec = EXAM_SEC;
 renderCountdown();
 clearInterval(countdownTimer);
-countdownTimer = setInterval(function () {
-if (remainSec > 0) {
-remainSec--;
-renderCountdown();
-if (remainSec === 0) toast("考试时间到，请停止作答并交卷检查。");
+countdownTimer = setInterval(renderCountdown, 500);
 }
-}, 1000);
+
+/* 悬浮考题窗折叠/展开；窄屏默认折叠，避免遮挡操作区 */
+function setTaskCollapsed(collapsed) {
+$("taskBody").hidden = collapsed;
+var btn = $("taskToggle");
+btn.textContent = collapsed ? "展开考题" : "折叠";
+btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+}
+$("taskToggle").addEventListener("click", function () {
+setTaskCollapsed(!$("taskBody").hidden);
+});
+if (window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
+setTaskCollapsed(true);
 }
 
 $("loginForm").addEventListener("submit", function (e) {
@@ -596,10 +636,8 @@ $("loginError").textContent = "";
 $("loginView").hidden = true;
 $("appView").hidden = false;
 switchPage("inventory");
-startCountdown();
 }
 $("logoutBtn").addEventListener("click", function () {
-clearInterval(countdownTimer);
 $("appView").hidden = true;
 $("loginView").hidden = false;
 $("password").value = "";
@@ -970,6 +1008,7 @@ toast("交卷检查完成，总分 " + fmtScore(total) + " / 100");
 });
 
 /* ================= 初始化 ================= */
+startCountdown(); // 页面打开即开始计时，登录前已在走
 renderInventory();
 renderOrders();
 renderCustomers();
