@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>UiBot 中级认证模拟考试</title>
+<style>
+* { box-sizing: border-box;}
+html, body { margin: 0; padding: 0;}
+body {
+font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+background: #f0f2f5; color: #262626; font-size: 14px;
+padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+}
+button, input { font: inherit;}
+button { cursor: pointer;}
+button:disabled { cursor: not-allowed;}
+[hidden] { display: none!important;}
+
+/* ---------- 登录页 ---------- */
+.login-wrap {
+min-height: 100vh; display: flex; align-items: center; justify-content: center;
+background: linear-gradient(135deg, #0b2a5b 0%, #1450a0 55%, #1a73c9 100%);
+padding: 24px 16px;
+}
+.login-card {
+width: 400px; max-width: 100%; background: #fff; border-radius: 8px;
+padding: 34px 40px 28px; box-shadow: 0 12px 40px rgba(0,0,0,.28);
+}
+.login-card h1 {
+font-size: 23px; font-weight: 700; line-height: 1.35; letter-spacing: .5px;
+text-align: center; margin: 0; color: #1c2f4a; white-space: nowrap;
+display: flex; align-items: center; justify-content: center; gap: 9px;
+}
+.login-card h1 .title-brand { color: #1677ff; }
+.demo-badge {
+flex: none; margin-top: 2px; background: #fff4e8; color: #d46b08;
+border: 1px solid #ffd9ae; font-size: 10px; font-weight: 700;
+letter-spacing: 1.2px; line-height: 1; padding: 4px 8px 4px 9px; border-radius: 999px;
+}
+.login-subtitle {
+text-align: center; color: #8a94a6; font-size: 12.5px; letter-spacing: 3px;
+text-indent: 3px; margin: 10px 0 24px; white-space: nowrap;
+}
+.login-subtitle::after {
+content: ""; display: block; width: 40px; height: 3px; border-radius: 2px;
+margin: 18px auto 0; background: linear-gradient(90deg, #1677ff, #7db8ff);
+}
+.login-field { margin-bottom: 16px;}
+.login-field input[type="text"],.login-field input[type="password"] {
+width: 100%; height: 40px; padding: 0 12px; border: 1px solid #d9d9d9; border-radius: 4px; outline: none;
+}
+.login-field input:focus { border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22,119,255,.15);}
+.captcha-row { display: flex; gap: 10px;}
+.captcha-row input { flex: 1; min-width: 0;}
+#captchaCanvas {
+width: 118px; height: 40px; border: 1px solid #d9d9d9; border-radius: 4px;
+cursor: pointer; background: #f5f7fa; flex: none;
+}
+.login-error { min-height: 20px; color: #cf1322; font-size: 13px; margin: 2px 0 10px;}
+#loginBtn {
+width: 100%; height: 42px; border: 0; border-radius: 4px;
+background: #1677ff; color: #fff; font-size: 16px; letter-spacing: 2px;
+}
+#loginBtn:hover { background: #4096ff;}
+.login-hint {
+margin-top: 22px; padding-top: 16px; border-top: 1px dashed #e0e0e0;
+text-align: center; color: #8c8c8c; font-size: 13px; line-height: 1.7;
+}
+.login-hint b { color: #595959; font-family: Consolas, monospace;}
+
+/* ---------- 系统框架 ---------- */
+.topbar {
+height: 52px; background: #123a75; color: #fff;
+display: flex; align-items: center; gap: 16px; padding: 0 20px;
+}
+.topbar .sys-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.topbar .spacer { flex: 1;}
+.countdown {
+font-family: Consolas, monospace; font-size: 16px; background: rgba(255,255,255,.14);
+padding: 5px 12px; border-radius: 4px; white-space: nowrap;
+}
+.countdown.urgent { background: #cf1322;}
+.topbar .account { white-space: nowrap;}
+#logoutBtn {
+height: 32px; padding: 0 14px; border: 1px solid rgba(255,255,255,.6);
+background: transparent; color: #fff; border-radius: 4px;
+}
+#logoutBtn:hover { background: rgba(255,255,255,.15);}
+
+/* 悬浮考题窗：登录页与系统页都显示，可折叠 */
+.task-panel {
+position: fixed; right: 16px; z-index: 90;
+bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+width: 368px; max-width: calc(100vw - 32px);
+max-height: calc(100vh - 32px); overflow-y: auto;
+background: #fffbe6; border: 1px solid #ffe58f; border-radius: 8px;
+box-shadow: 0 10px 32px rgba(0,0,0,.22);
+padding: 12px 16px 14px; line-height: 1.75;
+}
+.task-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;}
+.task-panel .task-title { font-weight: 700; color: #ad6800;}
+.task-panel .countdown { background: #123a75; color: #fff; font-size: 13px; padding: 4px 10px;}
+.task-panel .countdown.urgent { background: #cf1322;}
+#taskToggle {
+margin-left: auto; height: 30px; padding: 0 12px; flex: none;
+border: 1px solid #e8c96a; border-radius: 4px; background: #fff; color: #ad6800; font-weight: 600;
+}
+#taskToggle:hover { background: #fff3cf;}
+.task-body { margin-top: 6px;}
+.task-panel code { font-family: Consolas, monospace; background: rgba(173,104,0,.08); padding: 0 4px; border-radius: 3px; word-break: break-all;}
+.task-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px;}
+#checkBtn {
+height: 36px; padding: 0 20px; border: 0; border-radius: 4px;
+background: #fa8c16; color: #fff; font-weight: 600;
+}
+#checkBtn:hover { background: #ffa940;}
+.score-result { font-weight: 600;}
+.score-result .total { font-size: 18px; color: #cf1322;}
+.task-note { color: #8c8c8c; font-size: 12.5px;}
+
+.layout { display: flex; align-items: stretch; min-height: calc(100vh - 52px);}
+.sidebar {
+width: 180px; flex: none; background: #fff; border-right: 1px solid #e8e8e8; padding-top: 12px;
+}
+.menu-item {
+padding: 13px 24px; font-size: 15px; cursor: pointer; color: #262626;
+border-left: 3px solid transparent; user-select: none; min-height: 48px;
+}
+.menu-item:hover { background: #f5f9ff;}
+.menu-item.active { background: #e6f4ff; color: #1677ff; border-left-color: #1677ff; font-weight: 600;}
+.content { flex: 1; min-width: 0; padding: 18px 20px 32px;}
+.page-card { background: #fff; border-radius: 6px; padding: 18px 20px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.06);}
+.page-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap;}
+.page-head h2 { font-size: 17px; margin: 0;}
+.page-head .spacer { flex: 1;}
+.checked-count { color: #595959;}
+
+/* 拆分导出按钮 */
+.split-btn { position: relative; display: inline-flex;}
+.split-btn .main-btn {
+height: 36px; padding: 0 16px; border: 0; border-radius: 4px 0 0 4px;
+background: #1677ff; color: #fff;
+}
+.split-btn .arrow-btn {
+height: 36px; width: 32px; border: 0; border-left: 1px solid rgba(255,255,255,.45);
+border-radius: 0 4px 4px 0; background: #1677ff; color: #fff; font-size: 12px; padding: 0;
+}
+.split-btn button:disabled { background: #bfbfbf;}
+.split-btn button:not(:disabled):hover { background: #4096ff;}
+.export-menu {
+position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 190px;
+background: #fff; border: 1px solid #e8e8e8; border-radius: 4px;
+box-shadow: 0 6px 20px rgba(0,0,0,.14); padding: 4px 0;
+}
+.export-menu .menu-option { padding: 10px 16px; cursor: pointer; white-space: nowrap; min-height: 40px;}
+.export-menu .menu-option:hover { background: #f0f7ff;}
+
+/* 表格 */
+.table-scroll { overflow-x: auto; border: 1px solid #f0f0f0; border-radius: 4px;}
+.table-scroll.tall { max-height: 560px; overflow-y: auto;}
+table { border-collapse: collapse; width: 100%; min-width: 640px;}
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f0f0f0; white-space: nowrap;}
+thead th { background: #fafafa; font-weight: 600; position: sticky; top: 0; z-index: 2;}
+tbody tr:hover { background: #fafcff;}
+tbody tr.row-checked { background: #e6f4ff;}
+td.num, th.num { text-align: right;}
+input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; vertical-align: middle; margin: 0;}
+.cb-cell { width: 44px; text-align: center;}
+.cb-cell label { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; margin: -8px 0; cursor: pointer;}
+.code { font-family: Consolas, monospace;}
+
+/* 筛选区 */
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 14px;}
+.filter-bar label { color: #595959;}
+.filter-bar input[type="text"] {
+height: 36px; width: 170px; padding: 0 10px; border: 1px solid #d9d9d9; border-radius: 4px; outline: none;
+}
+.filter-bar input[type="text"]:focus { border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22,119,255,.15);}
+#queryBtn {
+height: 36px; padding: 0 22px; border: 0; border-radius: 4px; background: #1677ff; color: #fff;
+}
+#queryBtn:hover { background: #4096ff;}
+.load-status { color: #389e0d; font-weight: 600;}
+.load-status.err { color: #cf1322;}
+
+/* 分页 */
+.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; color: #595959;}
+.pagination .total-text { margin-right: 8px;}
+.page-btn {
+min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid #d9d9d9; border-radius: 4px;
+background: #fff; color: #262626;
+}
+.page-btn:hover:not(:disabled) { border-color: #1677ff; color: #1677ff;}
+.page-btn.active { background: #1677ff; border-color: #1677ff; color: #fff;}
+.page-btn:disabled { color: #bfbfbf; background: #fafafa;}
+.jump-box { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px;}
+.jump-box input { width: 52px; height: 34px; padding: 0 6px; border: 1px solid #d9d9d9; border-radius: 4px; text-align: center; outline: none;}
+.text-pager { display: flex; align-items: center; gap: 18px; margin-top: 14px;}
+.text-pager a { color: #1677ff; text-decoration: none; padding: 8px 2px;}
+.text-pager a.disabled { color: #bfbfbf; pointer-events: none;}
+.text-pager .page-info { color: #595959; font-family: Consolas, monospace;}
+
+/* toast */
+#toast {
+position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-16px);
+background: #262626; color: #fff; padding: 11px 20px; border-radius: 6px; z-index: 100;
+opacity: 0; pointer-events: none; transition: opacity.25s, transform.25s;
+max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0);}
+
+@media (max-width: 720px) {
+.topbar { padding: 0 12px; gap: 10px;}
+.topbar .sys-name { display: none;}
+.task-panel { right: 10px; left: 10px; width: auto; max-width: none; padding: 10px 12px 12px;}
+.layout { flex-direction: column;}
+.sidebar {
+width: auto; display: flex; padding: 0; border-right: 0; border-bottom: 1px solid #e8e8e8;
+}
+.menu-item { flex: 1; text-align: center; border-left: 0; border-bottom: 3px solid transparent; padding: 12px 8px;}
+.menu-item.active { border-bottom-color: #1677ff;}
+.content { padding: 14px 12px 28px;}
+.page-card { padding: 14px 12px 16px;}
+.login-card { padding: 28px 22px 24px;}
+.login-card h1 { font-size: 19px; gap: 7px;}
+.login-subtitle { letter-spacing: 2px; text-indent: 2px;}
+.filter-bar input[type="text"] { width: 150px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 登录页 ================= -->
+<div id="loginView" class="login-wrap">
+<div class="login-card">
+<h1><span><span class="title-brand">UiBot</span> 中级认证模拟考试</span><span class="demo-badge">DEMO</span></h1>
+<div class="login-subtitle">生产管理系统 · 登录</div>
+<form id="loginForm" autocomplete="off">
+<div class="login-field">
+<input type="text" id="username" placeholder="请输入用户名">
+</div>
+<div class="login-field">
+<input type="password" id="password" placeholder="请输入密码">
+</div>
+<div class="login-field captcha-row">
+<input type="text" id="captchaInput" placeholder="请输入验证码">
+<canvas id="captchaCanvas" width="236" height="80" title="点击更换验证码"></canvas>
+</div>
+<div class="login-error" id="loginError"></div>
+<button type="submit" id="loginBtn">登 录</button>
+</form>
+<div class="login-hint">
+练习账号：用户名 <b>UiBot</b>　密码 <b>Pass_123</b><br>
+验证码不区分大小写，点击图片可更换
+</div>
+</div>
+</div>
+
+<!-- ================= 系统页 ================= -->
+<div id="appView" hidden>
+<div class="topbar">
+<div class="sys-name">来也 UiBot RPA 中级认证生产管理系统</div>
+<div class="spacer"></div>
+<div class="countdown" id="countdown" title="考试剩余时间">剩余时间 2:00:00</div>
+<div class="account">当前帐号：UiBot</div>
+<button id="logoutBtn" type="button">退出</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="sidebar">
+<div class="menu-item active" data-page="inventory" role="button" tabindex="0">库存</div>
+<div class="menu-item" data-page="orders" role="button" tabindex="0">订单</div>
+<div class="menu-item" data-page="customers" role="button" tabindex="0">客户</div>
+</nav>
+
+<main class="content">
+<!-- 库存页 -->
+<section class="page-card" id="page-inventory">
+<div class="page-head">
+<h2>库存</h2>
+<span class="checked-count" id="invCheckedCount"></span>
+<div class="spacer"></div>
+<div class="split-btn">
+<button type="button" class="main-btn" id="invExportBtn" disabled>导出选中项</button>
+<button type="button" class="arrow-btn" id="invExportArrow" aria-label="选择导出格式" disabled>▾</button>
+<div class="export-menu" id="invExportMenu" hidden>
+<div class="menu-option" data-format="xlsx">Excel（xlsx）</div>
+<div class="menu-option" data-format="csv">CSV（csv）</div>
+</div>
+</div>
+</div>
+<div class="table-scroll tall">
+<table id="inventoryTable">
+<thead>
+<tr>
+<th class="cb-cell"><label><input type="checkbox" id="invSelectAll" aria-label="全选"></label></th>
+<th>货名</th>
+<th>商品编码</th>
+<th class="num">数量</th>
+<th class="num">商品价格</th>
+</tr>
+</thead>
+<tbody id="inventoryBody"></tbody>
+</table>
+</div>
+</section>
+
+<!-- 订单页 -->
+<section class="page-card" id="page-orders" hidden>
+<div class="page-head"><h2>订单</h2></div>
+<div class="filter-bar">
+<label for="startDate">起始时间</label>
+<input type="text" id="startDate" placeholder="请选择日期">
+<label for="endDate">至 截止时间</label>
+<input type="text" id="endDate" placeholder="请选择日期">
+<button type="button" id="queryBtn">查询</button>
+<span class="load-status" id="loadStatus"></span>
+</div>
+<div class="table-scroll">
+<table id="orderTable">
+<thead>
+<tr>
+<th>客户</th>
+<th>商品名称</th>
+<th>商品编码</th>
+<th>订单时间</th>
+<th>订单状态</th>
+<th class="num">订单数量</th>
+<th class="num">总价</th>
+</tr>
+</thead>
+<tbody id="orderBody"></tbody>
+</table>
+</div>
+<div class="pagination" id="orderPagination"></div>
+</section>
+
+<!-- 客户页 -->
+<section class="page-card" id="page-customers" hidden>
+<div class="page-head">
+<h2>客户</h2>
+<span class="checked-count" id="custCheckedCount"></span>
+<div class="spacer"></div>
+<div class="split-btn">
+<button type="button" class="main-btn" id="custExportBtn" disabled>导出选中项</button>
+<button type="button" class="arrow-btn" id="custExportArrow" aria-label="选择导出格式" disabled>▾</button>
+<div class="export-menu" id="custExportMenu" hidden>
+<div class="menu-option" data-format="xlsx">Excel 工作簿 (*.xlsx)</div>
+<div class="menu-option" data-format="csv">CSV 文本 (*.csv)</div>
+</div>
+</div>
+</div>
+<div class="table-scroll">
+<table id="customerTable">
+<thead>
+<tr>
+<th class="cb-cell"><label><input type="checkbox" id="custSelectPage" aria-label="全选本页"></label></th>
+<th>客户名称</th>
+<th>客户编码</th>
+<th>移动号码</th>
+<th>所在行业</th>
+<th>公司网址</th>
+</tr>
+</thead>
+<tbody id="customerBody"></tbody>
+</table>
+</div>
+<div class="text-pager">
+<a href="javascript:void(0)" id="custPrev">上一页</a>
+<span class="page-info" id="custPageInfo">1 / 4</span>
+<a href="javascript:void(0)" id="custNext">下一页</a>
+</div>
+</section>
+</main>
+</div>
+</div>
+
+<!-- 悬浮考题窗：登录前、登录后都显示 -->
+<div class="task-panel" id="taskPanel">
+<div class="task-head">
+<span class="task-title">考试任务（限时 2 小时）</span>
+<span class="countdown" id="countdownFloat" title="考试剩余时间">剩余时间 2:00:00</span>
+<button id="taskToggle" type="button" aria-expanded="true" aria-controls="taskBody">折叠</button>
+</div>
+<div class="task-body" id="taskBody">
+<div>任务一（50 分）：在订单页将起始时间设为 2021-01-15、截止时间设为 2021-01-31 查询，逐页抓取「商品编码」并去重；再到库存页勾选商品编码相同的行，导出 Excel 并保存为 <code>c:\exam_data\rpa\level2\模拟一商品库存表.xlsx</code>。</div>
+<div>任务二（50 分）：在客户页逐页勾选「所在行业」包含「教育」的客户，导出 CSV 并保存为 <code>c:\exam_data\rpa\level2\教育行业客户.csv</code>。</div>
+<div class="task-actions">
+<button id="checkBtn" type="button">交卷检查</button>
+<span class="score-result" id="scoreResult"></span>
+<span class="task-note">考试计时从打开本页起算，登录、退出都不重置。交卷检查只核对勾选是否正确；导出文件的文件名与保存路径请自行确认。</span>
+</div>
+</div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+(function () {
+"use strict";
+
+/* ================= 固定种子数据 ================= */
+function mulberry32(seed) {
+var a = seed >>> 0;
+return function () {
+a |= 0; a = (a + 0x6D2B79F5) | 0;
+var t = Math.imul(a ^ (a >>> 15), 1 | a);
+t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+}
+var rand = mulberry32(20210115);
+function ri(min, max) { return min + Math.floor(rand() * (max - min + 1));}
+function pick(arr) { return arr[Math.floor(rand() * arr.length)];}
+function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = "0" + n; return n;}
+
+var productNames = [
+"无线蓝牙耳机", "机械键盘", "电竞鼠标", "27寸显示器", "笔记本电脑支架",
+"移动硬盘1TB", "固态硬盘512G", "内存条16G", "路由器AX3000", "智能手表",
+"降噪头戴耳机", "便携投影仪", "办公椅", "升降桌", "台灯护眼版",
+"空气净化器", "加湿器", "电热水壶", "破壁机", "扫地机器人",
+"电动牙刷", "剃须刀", "吹风机", "筋膜枪", "瑜伽垫",
+"登山包40L", "保温杯500ml", "折叠雨伞", "行李箱24寸", "运动水壶",
+"蓝牙音箱", "充电宝20000mAh", "数据线三合一", "手机壳防摔款", "钢化膜两片装",
+"平板电脑保护套", "手写笔", "无线充电器", "USB扩展坞", "网络摄像头"
+];
+
+var inventory = [];
+var usedCodes = {};
+for (var i = 0; i < 40; i++) {
+var code;
+do { code = "SP" + pad(ri(100000, 999999), 6);} while (usedCodes[code]);
+usedCodes[code] = true;
+inventory.push({
+name: productNames[i],
+code: code,
+qty: ri(5, 500),
+price: Math.round((ri(990, 99900) / 100) * 100) / 100
+});
+}
+
+var companyHeads = ["恒信", "天启", "明州", "云帆", "宏图", "致远", "星野", "朗润", "嘉禾", "瑞丰",
+"安途", "博源", "清晖", "锦程", "华章", "越秀", "临渊", "望舒", "归朴", "拾光"];
+var companyTails = ["科技有限公司", "贸易有限公司", "信息技术有限公司", "实业有限公司", "网络科技有限公司",
+"电子商务有限公司", "文化传播有限公司", "咨询服务有限公司"];
+function companyName(idx) {
+return companyHeads[idx % companyHeads.length] + companyTails[Math.floor(idx / companyHeads.length) % companyTails.length];
+}
+
+var orders = [];
+var statuses = ["已完成", "已发货", "待付款", "已完成", "已完成", "已发货"];
+for (var o = 0; o < 120; o++) {
+var item = pick(inventory);
+var day = ri(1, 31);
+var time = "2021-01-" + pad(day) + " " + pad(ri(0, 23)) + ":" + pad(ri(0, 59)) + ":" + pad(ri(0, 59));
+var qty = ri(1, 20);
+orders.push({
+customer: companyName(ri(0, 39)),
+product: item.name,
+code: item.code,
+time: time,
+date: "2021-01-" + pad(day),
+status: pick(statuses),
+qty: qty,
+total: Math.round(item.price * qty * 100) / 100
+});
+}
+orders.sort(function (a, b) { return a.time < b.time? 1: -1;});
+
+var industries = ["金融", "教育", "房地产", "互联网", "制造业", "医疗", "物流", "休闲娱乐"];
+var customers = [];
+for (var c = 0; c < 40; c++) {
+var pool = industries.slice();
+var inds = [];
+var nInd = ri(2, 3);
+for (var k = 0; k < nInd; k++) {
+inds.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+}
+var phone = pick(["138", "139", "150", "151", "158", "186", "188"]) + pad(ri(0, 99999999), 8);
+customers.push({
+name: companyName(c),
+code: "KH" + pad(100123 + c * 211 + (c % 7) * 13, 6),
+phone: phone,
+industry: inds.join("·"),
+website: "www." + pick(["hengxin", "tianqi", "mingzhou", "yunfan", "hongtu", "zhiyuan", "xingye", "langrun", "jiahe", "ruifeng"]) + c + ".com.cn"
+});
+}
+
+/* 标准答案 */
+var answerInv = {};
+orders.forEach(function (od) {
+if (od.date >= "2021-01-15" && od.date <= "2021-01-31") answerInv[od.code] = true;
+});
+var answerCust = {};
+customers.forEach(function (cu) {
+if (cu.industry.indexOf("教育") >= 0) answerCust[cu.code] = true;
+});
+
+/* ================= 状态 ================= */
+var invChecked = {}; // code -> true
+var custChecked = {}; // code -> true
+var filteredOrders = orders.slice();
+var orderPage = 1;
+var custPage = 1;
+var PAGE_SIZE = 10;
+
+function $(id) { return document.getElementById(id);}
+function esc(s) {
+return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function money(n) { return n.toFixed(2);}
+function countKeys(obj) { return Object.keys(obj).length;}
+
+var toastTimer = null;
+function toast(msg) {
+var t = $("toast");
+t.textContent = msg;
+t.classList.add("show");
+clearTimeout(toastTimer);
+toastTimer = setTimeout(function () { t.classList.remove("show");}, 3200);
+}
+
+/* ================= 验证码 ================= */
+var captchaCode = "";
+function drawCaptcha() {
+var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+captchaCode = "";
+for (var i = 0; i < 4; i++) captchaCode += chars[Math.floor(Math.random() * chars.length)];
+var cv = $("captchaCanvas");
+var ctx = cv.getContext("2d");
+ctx.fillStyle = "#eef3fa";
+ctx.fillRect(0, 0, cv.width, cv.height);
+for (var n = 0; n < 5; n++) {
+ctx.strokeStyle = "rgba(" + ri2(80, 200) + "," + ri2(80, 200) + "," + ri2(80, 200) + ",0.55)";
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(Math.random() * cv.width, Math.random() * cv.height);
+ctx.lineTo(Math.random() * cv.width, Math.random() * cv.height);
+ctx.stroke();
+}
+for (var d = 0; d < 40; d++) {
+ctx.fillStyle = "rgba(" + ri2(60, 180) + "," + ri2(60, 180) + "," + ri2(60, 180) + ",0.7)";
+ctx.fillRect(Math.random() * cv.width, Math.random() * cv.height, 3, 3);
+}
+var colors = ["#123a75", "#8c2b12", "#14532d", "#5b21b6", "#9a3412"];
+ctx.textBaseline = "middle";
+for (var j = 0; j < 4; j++) {
+ctx.save();
+ctx.translate(34 + j * 52, 40 + (Math.random() * 10 - 5));
+ctx.rotate((Math.random() * 0.5 - 0.25));
+ctx.font = "bold " + ri2(40, 48) + "px Consolas, monospace";
+ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+ctx.textAlign = "center";
+ctx.fillText(captchaCode[j], 0, 0);
+ctx.restore();
+}
+}
+function ri2(min, max) { return min + Math.floor(Math.random() * (max - min + 1));}
+$("captchaCanvas").addEventListener("click", function () {
+drawCaptcha();
+$("captchaInput").value = "";
+$("captchaInput").focus();
+});
+drawCaptcha();
+
+/* ================= 登录 / 退出 / 倒计时 ================= */
+/* 考试计时从打开页面起算（登录前开始），登录、退出都不重置 */
+var countdownTimer = null;
+var EXAM_SEC = 2 * 60 * 60;
+var examEndAt = Date.now() + EXAM_SEC * 1000;
+var timeUpNotified = false;
+function renderCountdown() {
+var remainSec = Math.max(0, Math.ceil((examEndAt - Date.now()) / 1000));
+var h = Math.floor(remainSec / 3600);
+var m = Math.floor((remainSec % 3600) / 60), s = remainSec % 60;
+var text = "剩余时间 " + h + ":" + pad(m) + ":" + pad(s);
+["countdown", "countdownFloat"].forEach(function (id) {
+var el = $(id);
+if (!el) return;
+el.textContent = text;
+el.classList.toggle("urgent", remainSec <= 300);
+});
+if (remainSec === 0 && !timeUpNotified) {
+timeUpNotified = true;
+toast("考试时间到，请停止作答并交卷检查。");
+}
+}
+function startCountdown() {
+renderCountdown();
+clearInterval(countdownTimer);
+countdownTimer = setInterval(renderCountdown, 500);
+}
+
+/* 悬浮考题窗折叠/展开；窄屏默认折叠，避免遮挡操作区 */
+function setTaskCollapsed(collapsed) {
+$("taskBody").hidden = collapsed;
+var btn = $("taskToggle");
+btn.textContent = collapsed ? "展开考题" : "折叠";
+btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+}
+$("taskToggle").addEventListener("click", function () {
+setTaskCollapsed(!$("taskBody").hidden);
+});
+if (window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
+setTaskCollapsed(true);
+}
+
+$("loginForm").addEventListener("submit", function (e) {
+e.preventDefault();
+var u = $("username").value.trim();
+var p = $("password").value;
+var cap = $("captchaInput").value.trim();
+var err = $("loginError");
+if (u!== "UiBot" || p!== "Pass_123") {
+err.textContent = "用户名或密码错误，请重新输入。";
+drawCaptcha();
+$("captchaInput").value = "";
+return;
+}
+if (cap.toUpperCase()!== captchaCode.toUpperCase()) {
+err.textContent = "验证码错误，请重新输入。";
+drawCaptcha();
+$("captchaInput").value = "";
+$("captchaInput").focus();
+return;
+}
+err.textContent = "";
+enterApp();
+});
+
+function enterApp() {
+$("loginError").textContent = "";
+$("loginView").hidden = true;
+$("appView").hidden = false;
+switchPage("inventory");
+}
+$("logoutBtn").addEventListener("click", function () {
+$("appView").hidden = true;
+$("loginView").hidden = false;
+$("password").value = "";
+$("captchaInput").value = "";
+$("loginError").textContent = "";
+drawCaptcha();
+});
+
+/* ================= 菜单切换 ================= */
+function switchPage(page) {
+var items = document.querySelectorAll(".menu-item");
+for (var i = 0; i < items.length; i++) {
+items[i].classList.toggle("active", items[i].getAttribute("data-page") === page);
+}
+$("page-inventory").hidden = page!== "inventory";
+$("page-orders").hidden = page!== "orders";
+$("page-customers").hidden = page!== "customers";
+closeExportMenus();
+}
+var menuItems = document.querySelectorAll(".menu-item");
+for (var mi = 0; mi < menuItems.length; mi++) {
+(function (el) {
+el.addEventListener("click", function () { switchPage(el.getAttribute("data-page"));});
+el.addEventListener("keydown", function (e) {
+if (e.key === "Enter" || e.key === " ") { e.preventDefault(); switchPage(el.getAttribute("data-page"));}
+});
+})(menuItems[mi]);
+}
+
+/* ================= 导出（Blob 下载，含真正的 xlsx） ================= */
+function timestamp() {
+var d = new Date();
+return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
+pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+}
+function downloadBlob(blob, filename) {
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
+a.href = url;
+a.download = filename;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+setTimeout(function () { URL.revokeObjectURL(url);}, 4000);
+toast("✓ 已交浏览器保存：" + filename);
+}
+function csvBlob(rows) {
+var lines = rows.map(function (row) {
+return row.map(function (v) {
+var s = String(v);
+return /[",\n]/.test(s)? '"' + s.replace(/"/g, '""') + '"': s;
+}).join(",");
+});
+return new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8"});
+}
+
+/* 最小 xlsx 生成：ZIP(stored) + SpreadsheetML */
+var crcTable = null;
+function crc32(bytes) {
+if (!crcTable) {
+crcTable = [];
+for (var n = 0; n < 256; n++) {
+var c = n;
+for (var k = 0; k < 8; k++) c = (c & 1)? (0xEDB88320 ^ (c >>> 1)): (c >>> 1);
+crcTable[n] = c >>> 0;
+}
+}
+var crc = 0xFFFFFFFF;
+for (var i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function xlsxBlob(rows) {
+function colName(idx) {
+var s = "";
+idx++;
+while (idx > 0) { var m = (idx - 1) % 26; s = String.fromCharCode(65 + m) + s; idx = Math.floor((idx - 1) / 26);}
+return s;
+}
+var sheetRows = rows.map(function (row, r) {
+var cells = row.map(function (v, ci) {
+var ref = colName(ci) + (r + 1);
+if (typeof v === "number") return '<c r="' + ref + '"><v>' + v + "</v></c>";
+return '<c r="' + ref + '" t="inlineStr"><is><t>' + esc(v) + "</t></is></c>";
+}).join("");
+return '<row r="' + (r + 1) + '">' + cells + "</row>";
+}).join("");
+var files = [
+{ name: "[Content_Types].xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+{ name: "_rels/.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+{ name: "xl/workbook.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+{ name: "xl/_rels/workbook.xml.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'},
+{ name: "xl/worksheets/sheet1.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + sheetRows + "</sheetData></worksheet>"}
+];
+var enc = new TextEncoder();
+var chunks = [], central = [], offset = 0;
+files.forEach(function (f) {
+var nameBytes = enc.encode(f.name);
+var dataBytes = enc.encode(f.data);
+var crc = crc32(dataBytes);
+var local = new DataView(new ArrayBuffer(30));
+local.setUint32(0, 0x04034b50, true);
+local.setUint16(4, 20, true);
+local.setUint16(6, 0x0800, true); // UTF-8 文件名
+local.setUint16(8, 0, true); // stored
+local.setUint32(14, crc, true);
+local.setUint32(18, dataBytes.length, true);
+local.setUint32(22, dataBytes.length, true);
+local.setUint16(26, nameBytes.length, true);
+chunks.push(new Uint8Array(local.buffer), nameBytes, dataBytes);
+
+var cen = new DataView(new ArrayBuffer(46));
+cen.setUint32(0, 0x02014b50, true);
+cen.setUint16(4, 20, true);
+cen.setUint16(6, 20, true);
+cen.setUint16(8, 0x0800, true);
+cen.setUint16(10, 0, true);
+cen.setUint32(16, crc, true);
+cen.setUint32(20, dataBytes.length, true);
+cen.setUint32(24, dataBytes.length, true);
+cen.setUint16(28, nameBytes.length, true);
+cen.setUint32(42, offset, true);
+central.push(new Uint8Array(cen.buffer), nameBytes);
+offset += 30 + nameBytes.length + dataBytes.length;
+});
+var centralSize = central.reduce(function (s, c) { return s + c.length;}, 0);
+var end = new DataView(new ArrayBuffer(22));
+end.setUint32(0, 0x06054b50, true);
+end.setUint16(8, files.length, true);
+end.setUint16(10, files.length, true);
+end.setUint32(12, centralSize, true);
+end.setUint32(16, offset, true);
+return new Blob(chunks.concat(central, [new Uint8Array(end.buffer)]),
+{ type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+
+function exportRows(rows, baseName, format) {
+var filename = baseName + "_" + timestamp() + "." + format;
+downloadBlob(format === "xlsx"? xlsxBlob(rows): csvBlob(rows), filename);
+}
+
+/* 拆分按钮通用逻辑 */
+function setupSplitButton(mainId, arrowId, menuId, onExport) {
+var main = $(mainId), arrow = $(arrowId), menu = $(menuId);
+arrow.addEventListener("click", function (e) {
+e.stopPropagation();
+var willOpen = menu.hidden;
+closeExportMenus();
+menu.hidden =!willOpen;
+});
+main.addEventListener("click", function () { onExport("xlsx");});
+var opts = menu.querySelectorAll(".menu-option");
+for (var i = 0; i < opts.length; i++) {
+(function (opt) {
+opt.addEventListener("click", function () {
+menu.hidden = true;
+onExport(opt.getAttribute("data-format"));
+});
+})(opts[i]);
+}
+}
+function closeExportMenus() {
+$("invExportMenu").hidden = true;
+$("custExportMenu").hidden = true;
+}
+document.addEventListener("click", closeExportMenus);
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeExportMenus();});
+
+function updateSplitButton(mainId, arrowId, count) {
+var main = $(mainId), arrow = $(arrowId);
+main.disabled = count === 0;
+arrow.disabled = count === 0;
+main.textContent = count === 0? "导出选中项": "导出选中项 (" + count + ")";
+}
+
+/* ================= 库存页 ================= */
+function renderInventory() {
+var html = inventory.map(function (it) {
+var checked =!!invChecked[it.code];
+return '<tr class="' + (checked? "row-checked": "") + '">' +
+'<td class="cb-cell"><label><input type="checkbox" class="inv-cb" data-code="' + it.code + '"' + (checked? " checked": "") + "></label></td>" +
+"<td>" + esc(it.name) + "</td>" +
+'<td class="code">' + it.code + "</td>" +
+'<td class="num">' + it.qty + "</td>" +
+'<td class="num">' + money(it.price) + "</td></tr>";
+}).join("");
+$("inventoryBody").innerHTML = html;
+var cbs = document.querySelectorAll(".inv-cb");
+for (var i = 0; i < cbs.length; i++) {
+cbs[i].addEventListener("change", function () {
+if (this.checked) invChecked[this.getAttribute("data-code")] = true;
+else delete invChecked[this.getAttribute("data-code")];
+syncInventoryUI();
+});
+}
+syncInventoryUI();
+}
+function syncInventoryUI() {
+var n = countKeys(invChecked);
+updateSplitButton("invExportBtn", "invExportArrow", n);
+$("invCheckedCount").textContent = n? "已勾选 " + n + " 行": "";
+var all = $("invSelectAll");
+all.checked = n === inventory.length;
+all.indeterminate = n > 0 && n < inventory.length;
+var rows = $("inventoryBody").querySelectorAll("tr");
+inventory.forEach(function (it, idx) {
+rows[idx].classList.toggle("row-checked",!!invChecked[it.code]);
+var cb = rows[idx].querySelector(".inv-cb");
+if (cb.checked!==!!invChecked[it.code]) cb.checked =!!invChecked[it.code];
+});
+}
+$("invSelectAll").addEventListener("change", function () {
+invChecked = {};
+if (this.checked) inventory.forEach(function (it) { invChecked[it.code] = true;});
+syncInventoryUI();
+});
+setupSplitButton("invExportBtn", "invExportArrow", "invExportMenu", function (format) {
+var rows = [["货名", "商品编码", "数量", "商品价格", "库存金额"]];
+inventory.forEach(function (it) {
+if (invChecked[it.code]) {
+rows.push([it.name, it.code, it.qty, it.price, Math.round(it.qty * it.price * 100) / 100]);
+}
+});
+exportRows(rows, "订单商品", format);
+});
+
+/* ================= 订单页 ================= */
+function renderOrders() {
+var totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
+if (orderPage > totalPages) orderPage = totalPages;
+var start = (orderPage - 1) * PAGE_SIZE;
+var pageRows = filteredOrders.slice(start, start + PAGE_SIZE);
+$("orderBody").innerHTML = pageRows.length? pageRows.map(function (od) {
+return "<tr><td>" + esc(od.customer) + "</td><td>" + esc(od.product) + "</td>" +
+'<td class="code">' + od.code + "</td><td>" + od.time + "</td><td>" + od.status + "</td>" +
+'<td class="num">' + od.qty + '</td><td class="num">' + money(od.total) + "</td></tr>";
+}).join(""): '<tr><td colspan="7" style="text-align:center;color:#8c8c8c;">无符合条件的订单</td></tr>';
+
+var html = '<span class="total-text">共 ' + filteredOrders.length + " 条</span>";
+html += '<button type="button" class="page-btn" id="ordPrev" aria-label="上一页"' + (orderPage <= 1? " disabled": "") + ">‹</button>";
+for (var p = 1; p <= totalPages; p++) {
+html += '<button type="button" class="page-btn ord-page' + (p === orderPage? " active": "") + '" data-page="' + p + '">' + p + "</button>";
+}
+html += '<button type="button" class="page-btn" id="ordNext" aria-label="下一页"' + (orderPage >= totalPages? " disabled": "") + ">›</button>";
+html += '<span class="jump-box">前往 <input type="text" id="ordJump" value="' + orderPage + '"> 页</span>';
+$("orderPagination").innerHTML = html;
+
+$("ordPrev").addEventListener("click", function () { if (orderPage > 1) { orderPage--; renderOrders();}});
+$("ordNext").addEventListener("click", function () { if (orderPage < totalPages) { orderPage++; renderOrders();}});
+var btns = document.querySelectorAll(".ord-page");
+for (var i = 0; i < btns.length; i++) {
+btns[i].addEventListener("click", function () {
+orderPage = parseInt(this.getAttribute("data-page"), 10);
+renderOrders();
+});
+}
+$("ordJump").addEventListener("keydown", function (e) {
+if (e.key!== "Enter") return;
+var v = parseInt(this.value, 10);
+if (!isNaN(v)) {
+orderPage = Math.min(Math.max(1, v), totalPages);
+renderOrders();
+}
+});
+}
+$("queryBtn").addEventListener("click", function () {
+var s = $("startDate").value.trim();
+var e = $("endDate").value.trim();
+var status = $("loadStatus");
+var re = /^\d{4}-\d{2}-\d{2}$/;
+if ((s &&!re.test(s)) || (e &&!re.test(e))) {
+status.textContent = "日期格式应为 YYYY-MM-DD";
+status.classList.add("err");
+return;
+}
+filteredOrders = orders.filter(function (od) {
+if (s && od.date < s) return false;
+if (e && od.date > e) return false;
+return true;
+});
+orderPage = 1;
+renderOrders();
+status.textContent = "加载完成";
+status.classList.remove("err");
+});
+
+/* ================= 客户页 ================= */
+function renderCustomers() {
+var totalPages = Math.ceil(customers.length / PAGE_SIZE);
+var start = (custPage - 1) * PAGE_SIZE;
+var pageRows = customers.slice(start, start + PAGE_SIZE);
+$("customerBody").innerHTML = pageRows.map(function (cu) {
+var checked =!!custChecked[cu.code];
+return '<tr class="' + (checked? "row-checked": "") + '">' +
+'<td class="cb-cell"><label><input type="checkbox" class="cust-cb" data-code="' + cu.code + '"' + (checked? " checked": "") + "></label></td>" +
+"<td>" + esc(cu.name) + "</td>" +
+'<td class="code">' + cu.code + "</td>" +
+"<td>" + cu.phone + "</td><td>" + esc(cu.industry) + "</td><td>" + esc(cu.website) + "</td></tr>";
+}).join("");
+var cbs = document.querySelectorAll(".cust-cb");
+for (var i = 0; i < cbs.length; i++) {
+cbs[i].addEventListener("change", function () {
+if (this.checked) custChecked[this.getAttribute("data-code")] = true;
+else delete custChecked[this.getAttribute("data-code")];
+syncCustomerUI();
+});
+}
+$("custPageInfo").textContent = custPage + " / " + totalPages;
+$("custPrev").classList.toggle("disabled", custPage <= 1);
+$("custNext").classList.toggle("disabled", custPage >= totalPages);
+syncCustomerUI();
+}
+function syncCustomerUI() {
+var n = countKeys(custChecked);
+updateSplitButton("custExportBtn", "custExportArrow", n);
+$("custCheckedCount").textContent = n? "已勾选 " + n + " 行": "";
+var start = (custPage - 1) * PAGE_SIZE;
+var pageRows = customers.slice(start, start + PAGE_SIZE);
+var pageChecked = pageRows.filter(function (cu) { return custChecked[cu.code];}).length;
+var all = $("custSelectPage");
+all.checked = pageChecked === pageRows.length;
+all.indeterminate = pageChecked > 0 && pageChecked < pageRows.length;
+var rows = $("customerBody").querySelectorAll("tr");
+pageRows.forEach(function (cu, idx) {
+if (rows[idx]) rows[idx].classList.toggle("row-checked",!!custChecked[cu.code]);
+});
+}
+$("custSelectPage").addEventListener("change", function () {
+var start = (custPage - 1) * PAGE_SIZE;
+var self = this;
+customers.slice(start, start + PAGE_SIZE).forEach(function (cu) {
+if (self.checked) custChecked[cu.code] = true;
+else delete custChecked[cu.code];
+});
+renderCustomers();
+});
+$("custPrev").addEventListener("click", function () { if (custPage > 1) { custPage--; renderCustomers();}});
+$("custNext").addEventListener("click", function () {
+if (custPage < Math.ceil(customers.length / PAGE_SIZE)) { custPage++; renderCustomers();}
+});
+setupSplitButton("custExportBtn", "custExportArrow", "custExportMenu", function (format) {
+var rows = [["客户名称", "客户编码", "移动号码", "所在行业", "公司网址"]];
+customers.forEach(function (cu) {
+if (custChecked[cu.code]) rows.push([cu.name, cu.code, cu.phone, cu.industry, cu.website]);
+});
+exportRows(rows, "客户", format);
+});
+
+/* ================= 交卷检查 ================= */
+function scoreTask(checked, answer) {
+var total = countKeys(answer);
+var correct = 0, extra = 0;
+Object.keys(checked).forEach(function (code) {
+if (answer[code]) correct++; else extra++;
+});
+var score = Math.max(0, (correct - extra) / total * 50);
+return { correct: correct, extra: extra, total: total, score: score};
+}
+function fmtScore(n) { return (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, "");}
+$("checkBtn").addEventListener("click", function () {
+var t1 = scoreTask(invChecked, answerInv);
+var t2 = scoreTask(custChecked, answerCust);
+var total = t1.score + t2.score;
+$("scoreResult").innerHTML =
+"任务一：勾对 " + t1.correct + " / " + t1.total + "，多勾 " + t1.extra + "，" + fmtScore(t1.score) + " 分；" +
+"任务二：勾对 " + t2.correct + " / " + t2.total + "，多勾 " + t2.extra + "，" + fmtScore(t2.score) + " 分；" +
+'总分 <span class="total">' + fmtScore(total) + " / 100</span>";
+toast("交卷检查完成，总分 " + fmtScore(total) + " / 100");
+});
+
+/* ================= 初始化 ================= */
+startCountdown(); // 页面打开即开始计时，登录前已在走
+renderInventory();
+renderOrders();
+renderCustomers();
+})();
+</script>
+</body>
+</html>
